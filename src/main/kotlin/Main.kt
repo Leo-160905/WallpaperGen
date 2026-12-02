@@ -12,7 +12,6 @@ val configHashmap = HashMap<String, String>()
 
 fun main() {
 
-
     if (!File("$pixoraBaseDir/resource/").exists()) {
         println("making resource dir")
         File("$pixoraBaseDir/resource").mkdirs()
