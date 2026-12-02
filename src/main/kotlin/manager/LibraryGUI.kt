@@ -1,4 +1,4 @@
-package de.leo160905
+package de.leo160905.manager
 
 import java.awt.BorderLayout
 import java.awt.Color
@@ -8,11 +8,9 @@ import java.awt.FlowLayout
 import java.awt.Font
 import java.awt.GridLayout
 import java.awt.Toolkit
-import javax.swing.BorderFactory
 import javax.swing.ImageIcon
 import javax.swing.JButton
 import javax.swing.JFileChooser
-import javax.swing.JFrame
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.SwingUtilities

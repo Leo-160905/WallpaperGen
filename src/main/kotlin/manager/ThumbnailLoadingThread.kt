@@ -1,4 +1,4 @@
-package de.leo160905
+package de.leo160905.manager
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue

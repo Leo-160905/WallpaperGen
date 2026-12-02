@@ -1,4 +1,4 @@
-package de.leo160905
+package de.leo160905.manager
 
 import java.awt.BorderLayout
 import java.awt.Color

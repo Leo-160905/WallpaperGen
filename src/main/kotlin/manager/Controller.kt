@@ -1,4 +1,4 @@
-package de.leo160905
+package de.leo160905.manager
 
 import java.awt.Dimension
 import java.awt.image.BufferedImage
@@ -43,7 +43,7 @@ class Controller {
     fun search(query: wallHavenQuery, pageFilter: String) {
         val minMaxPage: Pair<Int, Int>
         if (checkPageFilter(pageFilter)) {
-            minMaxPage = pageFilter.split("..").map { it.toInt() }.toPair()
+            minMaxPage = pageFilter.split("src/main").map { it.toInt() }.toPair()
         } else throw (Exception("Regex wasn't correct exception"))
 
         println("Now Searching for: ${query.query}")
@@ -153,7 +153,7 @@ class Controller {
     fun checkPageFilter(filter: String): Boolean {
         val regex = Regex("""\d+\.\.-?\d+""")
         if (filter.matches(regex)) {
-            val pages: Pair<Int, Int> = filter.split("..").map { it.toInt() }.toPair()
+            val pages: Pair<Int, Int> = filter.split("src/main").map { it.toInt() }.toPair()
 //            println("${pages.first} : ${pages.second}")
             return ((pages.first <= pages.second) xor (pages.second == -1)) && pages.first > 0
         }
