@@ -1,4 +1,4 @@
-package de.leo160905.manager
+package de.leo160905.manager.search
 
 import java.awt.Dimension
 import java.awt.image.BufferedImage

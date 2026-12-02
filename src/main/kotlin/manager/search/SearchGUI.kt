@@ -1,5 +1,7 @@
-package de.leo160905.manager
+package de.leo160905.manager.search
 
+import de.leo160905.manager.BaseFrame
+import de.leo160905.manager.Controller
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Cursor
@@ -93,7 +95,12 @@ class SearchGUI(val controller: Controller, isVisibleAtStart: Boolean) : BaseFra
             text = "Search"
             preferredSize = tButtonSize
             addActionListener {
-                controller.search(wallHavenQuery(searchField.text, purityString, sortingDropDownMenu.getItemAt(sortingDropDownMenu.selectedIndex)), pageFilterField.text)
+                controller.search(
+                    wallHavenQuery(
+                        searchField.text,
+                        purityString,
+                        sortingDropDownMenu.getItemAt(sortingDropDownMenu.selectedIndex)
+                    ), pageFilterField.text)
             }
         }
     }
@@ -193,7 +200,7 @@ class SearchGUI(val controller: Controller, isVisibleAtStart: Boolean) : BaseFra
             this.font = font
 
             addActionListener {
-                val maxPages = controller.getMaxPageOfQuery(wallHavenQuery(searchField.text,purityString))
+                val maxPages = controller.getMaxPageOfQuery(wallHavenQuery(searchField.text, purityString))
                 val formater = NumberFormat.getNumberInstance(Locale.GERMANY)
                 text = formater.format(maxPages)
             }

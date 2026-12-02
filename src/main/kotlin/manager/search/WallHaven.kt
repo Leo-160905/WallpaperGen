@@ -1,4 +1,4 @@
-package de.leo160905.manager
+package de.leo160905.manager.search
 
 import okhttp3.OkHttpClient
 import okhttp3.Request

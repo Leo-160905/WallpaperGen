@@ -7,8 +7,11 @@ import java.io.FileOutputStream
 
 val homeDir: String = System.getProperty("user.home")
 val pixoraBaseDir: String = "$homeDir/.pixora"
+val pixoraConfigFile: String = "$pixoraBaseDir/resource/settings.conf"
+val pixoraDownloadlistFile: String = "$pixoraBaseDir/resource/downloads"
 
 val configHashmap = HashMap<String, String>()
+val downloads = Downloads()
 
 fun main() {
 
@@ -16,18 +19,18 @@ fun main() {
 
     if (!File("$pixoraBaseDir/resource/").exists()) {
         println("making resource dir")
-        File("$pixoraBaseDir/resource").mkdirs()
+        File("$pixoraBaseDir/resource/").mkdirs()
     }
     if (!File("$pixoraBaseDir/downloads").exists()) {
         println("making download dir")
-        File("$pixoraBaseDir/downloads").mkdir()
+        File("$pixoraBaseDir/downloads").mkdirs()
     }
     if (!File("$pixoraBaseDir/thumbnails").exists()) {
         println("making thumbnail dir")
-        File("$pixoraBaseDir/thumbnails").mkdir()
+        File("$pixoraBaseDir/thumbnails").mkdirs()
     }
 
-    val file = File("$pixoraBaseDir/resource/settings.conf")
+    var file = File(pixoraConfigFile)
 
     if (!file.exists()) {
 
@@ -56,15 +59,17 @@ fun main() {
         getHashmapFromConfig(content).forEach { (k, v) -> configHashmap[k] = v }
         println(configHashmap.toString())
     }
-    Controller()
-}
 
-fun getHashmapFromConfig(content: String): HashMap<String, String> {
-    val hashmap = HashMap<String, String>()
-    content.split("\n").forEach {
-        if (it != "") {
-            hashmap[it.split("=").first()] = it.split("=").last()
-        }
+    file = File(pixoraDownloadlistFile)
+
+    if (!file.exists()) {
+        file.createNewFile()
     }
-    return hashmap
+    else {
+        val fis = FileInputStream(file)
+        val content = fis.readBytes().toString(Charsets.UTF_8)
+        downloads.loadStringToImages(content)
+    }
+
+    Controller()
 }

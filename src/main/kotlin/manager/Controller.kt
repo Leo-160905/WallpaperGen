@@ -1,5 +1,13 @@
 package de.leo160905.manager
 
+import de.leo160905.manager.editor.LibraryGUI
+import de.leo160905.manager.search.SearchGUI
+import de.leo160905.manager.search.ThumbnailLoadingThread
+import de.leo160905.manager.search.WallHaven
+import de.leo160905.manager.search.Wallpaper
+import de.leo160905.manager.search.Worksignal
+import de.leo160905.manager.search.searchThread
+import de.leo160905.manager.search.wallHavenQuery
 import java.awt.Dimension
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
@@ -43,7 +51,7 @@ class Controller {
     fun search(query: wallHavenQuery, pageFilter: String) {
         val minMaxPage: Pair<Int, Int>
         if (checkPageFilter(pageFilter)) {
-            minMaxPage = pageFilter.split("src/main").map { it.toInt() }.toPair()
+            minMaxPage = pageFilter.split("..").map { it.toInt() }.toPair()
         } else throw (Exception("Regex wasn't correct exception"))
 
         println("Now Searching for: ${query.query}")
@@ -105,8 +113,16 @@ class Controller {
 
     fun saveWallpaper(wallpaper: Wallpaper) {
         saveImage(wallpaper.imageBytes, wallpaper.id)
-        wallpaper.thumbnail = saveThumbnail(wallpaper)
+        wallpaper.thumbnail = saveThumbnailAndReturnBufferedImage(wallpaper)
+        downloads.add(wallpaper)
+        saveDownloads()
         addSavedWallpaperToLibrary(wallpaper)
+    }
+
+    fun saveDownloads() {
+        val fos = FileOutputStream(File(pixoraDownloadlistFile))
+        fos.write(downloads.toString().toByteArray())
+        fos.close()
     }
 
     fun saveImage(bytes: ByteArray, id: String) {
@@ -116,7 +132,7 @@ class Controller {
         fos.close()
     }
 
-    fun saveThumbnail(wallpaperItem: Wallpaper): BufferedImage {
+    fun saveThumbnailAndReturnBufferedImage(wallpaperItem: Wallpaper): BufferedImage {
         val thumbnailImage = wallHaven.loadScaledThumbnail(wallpaperItem, thumbnailWidth).image
         val bi = BufferedImage(
             thumbnailImage.getWidth(null),
@@ -153,7 +169,8 @@ class Controller {
     fun checkPageFilter(filter: String): Boolean {
         val regex = Regex("""\d+\.\.-?\d+""")
         if (filter.matches(regex)) {
-            val pages: Pair<Int, Int> = filter.split("src/main").map { it.toInt() }.toPair()
+            println(filter)
+            val pages: Pair<Int, Int> = filter.split("..").map { it.toInt() }.toPair()
 //            println("${pages.first} : ${pages.second}")
             return ((pages.first <= pages.second) xor (pages.second == -1)) && pages.first > 0
         }
@@ -164,27 +181,53 @@ class Controller {
         return wallHaven.getNumberOfPagesOfQuery(query)
     }
 
-    fun loadAllSavedPictures() {
-        var downloadsFolder = File(configHashmap["downloadFolder"].toString()).listFiles()
-        var thumbnailsFolder = File(configHashmap["thumbnailFolder"].toString()).listFiles()
-        val thumbnailHashMap: HashMap<String, File> = HashMap()
+    fun distributeSavedPicturesToLibraryPanel() {
+        val thread = Thread {
+            println("Loading all locally saved wallpaper")
+            SwingUtilities.invokeLater { libraryGUI.setCursorToLoading() }
 
-        if (thumbnailsFolder == null) throw Exception("Thumbnails folder is null")
-        if (downloadsFolder == null) throw Exception("Downloads folder is null")
+            val scrollbarWidth = UIManager.getInt("ScrollBar.width").let { if (it > 0) it else 16 }
+            thumbnailWidth = (libraryGUI.contentPanel.width - scrollbarWidth - 10) / 3
 
-        if (thumbnailsFolder.size != downloadsFolder.size) {
-            hanleMissingImagaesOrThumbnails(downloadsFolder, thumbnailsFolder)
-            downloadsFolder = File(configHashmap["downloadFolder"].toString()).listFiles()
-            thumbnailsFolder = File(configHashmap["thumbnailFolder"].toString()).listFiles()
+            if(isEveryFileExistent()) loadAllSavedPictures()
 
-            // if files are still missing the program just gives up xD
-            if (thumbnailsFolder == null) throw Exception("Thumbnails folder is null")
-            if (downloadsFolder == null) throw Exception("Downloads folder is null")
-            if(downloadsFolder.size != thumbnailsFolder.size) throw Exception("Couldn't load missing Files")
+            SwingUtilities.invokeLater { libraryGUI.setCursorToPointer()}
         }
 
-        if (thumbnailsFolder.isEmpty()) throw Exception("Thumbnails folder is empty")
-        if (downloadsFolder.isEmpty()) throw Exception("Thumbnails folder is empty")
+        thread.start()
+    }
+
+    fun isEveryFileExistent(): Boolean {
+        if(downloads.size() > 0) {
+            val downloadsFolder = File(configHashmap["downloadFolder"].toString()).listFiles()
+            val thumbnailsFolder = File(configHashmap["thumbnailFolder"].toString()).listFiles()
+
+            if(downloadsFolder == null) return false
+            if(thumbnailsFolder == null) return false
+
+            for (id in downloads.getImageIDs()) {
+                if(!downloadsFolder.map {it.name.split(".")[0]}.contains(id) || !thumbnailsFolder.map {it.name.split(".")[0]}.contains(id)) {
+                    downloads.setImageMissing(id)
+                    println("----> File is missing: $id")
+                }
+            }
+
+            if (downloads.isAFileMissing()) {
+                // TODO Handle Missing FIle
+                return false
+            }
+            return true
+        }
+
+        return false
+    }
+
+    fun loadAllSavedPictures() {
+        val downloadsFolder = File(configHashmap["downloadFolder"].toString()).listFiles()
+        val thumbnailsFolder = File(configHashmap["thumbnailFolder"].toString()).listFiles()
+        val thumbnailHashMap: HashMap<String, File> = HashMap()
+
+        if(downloadsFolder == null || thumbnailsFolder == null) throw Exception("Couldn't read download or thumbnail folder")
 
         thumbnailsFolder.forEach {
             val id = it.name.split(".")[0]
@@ -204,62 +247,11 @@ class Controller {
         }
     }
 
-    fun hanleMissingImagaesOrThumbnails(downloadsFolder: Array<File>, thumbnailsFolder:  Array<File>) {
-        val imageIDs: MutableList<String> = mutableListOf()
-        downloadsFolder.forEach {
-            imageIDs.add(it.name.split(".")[0])
-        }
-
-
-
-        thumbnailsFolder.forEach { thumb ->
-            var checked = false
-            for (imageId in imageIDs) {
-                if(thumb.name.startsWith(imageId)) {
-                    imageIDs.remove(imageId)
-                    checked = true
-                    break
-                }
-            }
-            if(!checked) {
-                val imageID =  thumb.name.split(".")[0]
-                val imageUrl = wallHaven.getWallpaperInformation(imageID).getString("path")
-                val imageBytes = wallHaven.getImage(imageUrl)
-
-                saveImage(imageBytes, imageID)
-            }
-        }
-
-        for (imageID in imageIDs) {
-            val imageInfo = wallHaven.getWallpaperInformation(imageID)
-            val thumbnailUrl = imageInfo.getJSONObject("data").getJSONObject("thumbs").getString("large")
-            val wallpaper = Wallpaper(imageID, "", thumbnailUrl)
-            saveThumbnail(wallpaper)
-        }
-
-    }
 
     fun addSavedWallpaperToLibrary(wallpaper: Wallpaper) {
-
         val resizedThumbnail = wallHaven.scaleImageIcon(ImageIcon(wallpaper.thumbnail), thumbnailWidth, wallpaper)
         libraryGUI.createPictureButton(resizedThumbnail, wallpaper.id)
 
         savedWallpapers.add(wallpaper)
-    }
-
-    fun distributeSavedPicturesToLibraryPanel() {
-        val thread = Thread {
-            println("Started Thread")
-            SwingUtilities.invokeLater { libraryGUI.setCursorToLoading() }
-
-            val scrollbarWidth = UIManager.getInt("ScrollBar.width").let { if (it > 0) it else 16 }
-            thumbnailWidth = (libraryGUI.contentPanel.width - scrollbarWidth - 10) / 3
-
-            loadAllSavedPictures()
-
-            SwingUtilities.invokeLater { libraryGUI.setCursorToPointer()}
-        }
-
-        thread.start()
     }
 }

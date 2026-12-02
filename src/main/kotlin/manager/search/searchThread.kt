@@ -1,4 +1,4 @@
-package de.leo160905.manager
+package de.leo160905.manager.search
 
 import org.json.JSONArray
 import org.json.JSONObject

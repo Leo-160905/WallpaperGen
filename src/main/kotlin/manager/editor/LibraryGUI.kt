@@ -1,5 +1,7 @@
-package de.leo160905.manager
+package de.leo160905.manager.editor
 
+import de.leo160905.manager.BaseFrame
+import de.leo160905.manager.Controller
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Cursor

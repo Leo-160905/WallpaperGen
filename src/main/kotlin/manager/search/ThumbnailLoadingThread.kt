@@ -1,5 +1,6 @@
-package de.leo160905.manager
+package de.leo160905.manager.search
 
+import de.leo160905.manager.Controller
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
 
