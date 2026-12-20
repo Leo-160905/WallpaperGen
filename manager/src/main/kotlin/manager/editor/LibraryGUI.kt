@@ -2,6 +2,8 @@ package de.leo160905.manager.editor
 
 import de.leo160905.manager.BaseFrame
 import de.leo160905.manager.Controller
+import de.leo160905.manager.configHashmap
+import de.leo160905.manager.daemon
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Cursor
@@ -108,6 +110,7 @@ class LibraryGUI(val controller: Controller, isVisibleAtStart: Boolean) : BaseFr
         SwingUtilities.invokeLater {
             val picBTN = JButton(icon)
             picBTN.preferredSize = Dimension(icon.image.getWidth(null), icon.image.getHeight(null))
+            picBTN.addActionListener { daemon.setWallpaper("${configHashmap["downloadFolder"]}/$id/image.jpg") }
 
             picturesGridPanel.add(picBTN)
             revalidatePics()

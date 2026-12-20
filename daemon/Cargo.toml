@@ -1,14 +1,19 @@
 [package]
 name = "wallpaperd"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
 
 [dependencies]
-anyhow = "1.0.105"
-image = "0.25.10"
-serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
-smithay-client-toolkit = { version = "0.19", default-features = false }
-tokio = { version = "1.54.2", features = ["full"] }
-tracing = "0.1.45"
-tracing-subscriber = "0.3.24"
+anyhow = "1"
+khronos-egl = { version = "6", features = ["dynamic"] }
+libmpv2 = "5.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smithay-client-toolkit = { version = "0.19", default-features = false, features = ["calloop"] }
+tokio = { version = "1", features = ["rt", "net", "io-util", "sync", "signal", "macros", "time"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+wayland-backend = { version = "0.3", features = ["client_system", "dlopen"] }
+wayland-egl = "0.32"
+zbus = { version = "5", default-features = false, features = ["tokio"] }

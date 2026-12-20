@@ -12,6 +12,7 @@ import java.awt.Dimension
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
@@ -19,6 +20,7 @@ import javax.imageio.ImageIO
 import javax.swing.ImageIcon
 import javax.swing.SwingUtilities
 import javax.swing.UIManager
+import kotlin.system.exitProcess
 
 class Controller {
     val wallHaven = WallHaven(configHashmap["apiKey"].toString())
@@ -115,18 +117,23 @@ class Controller {
         saveImage(wallpaper.imageBytes, wallpaper.id)
         wallpaper.thumbnail = saveThumbnailAndReturnBufferedImage(wallpaper)
         downloads.add(wallpaper)
-        saveDownloads()
+        saveDownloads(wallpaper)
         addSavedWallpaperToLibrary(wallpaper)
     }
 
-    fun saveDownloads() {
-        val fos = FileOutputStream(File(configHashmap.getValue("downloadList")))
-        fos.write(downloads.toString().toByteArray())
+    fun saveDownloads(wallpaper: Wallpaper) {
+        val fos = FileOutputStream(File("${configHashmap.getValue("downloadFolder")}/${wallpaper.id}/image.conf"))
+        fos.write("id=${wallpaper.id}\n".toByteArray())
+        fos.write("image=${wallpaper.imageURL}\n".toByteArray())
+        fos.write("thumbnail=${wallpaper.thumbnailURL}\n".toByteArray())
         fos.close()
     }
 
     fun saveImage(bytes: ByteArray, id: String) {
-        val wallpaper = File("${configHashmap["downloadFolder"]}/$id.jpg")
+        val wallpaperFolder = File("${configHashmap["downloadFolder"]}/$id")
+        wallpaperFolder.mkdir()
+
+        val wallpaper = File("${ wallpaperFolder.path }/image.jpg")
         val fos = FileOutputStream(wallpaper)
         fos.write(bytes)
         fos.close()
@@ -143,7 +150,7 @@ class Controller {
         val g2d = bi.createGraphics()
         g2d.drawImage(thumbnailImage, 0, 0, null)
         g2d.dispose()
-        ImageIO.write(bi, "PNG", File("${configHashmap["thumbnailFolder"]}/${wallpaperItem.id}.png"))
+        ImageIO.write(bi, "PNG", File("${configHashmap["downloadFolder"]}/${wallpaperItem.id}/thumbnail.png"))
         return bi
     }
 
@@ -198,21 +205,25 @@ class Controller {
     }
 
     fun isEveryFileExistent(): Boolean {
+
         if(downloads.size() > 0) {
-            val downloadsFolder = File(configHashmap["downloadFolder"].toString()).listFiles()
-            val thumbnailsFolder = File(configHashmap["thumbnailFolder"].toString()).listFiles()
+            val downloadsFolder = File(configHashmap["downloadFolder"].toString()).list() ?: return false
 
-            if(downloadsFolder == null) return false
-            if(thumbnailsFolder == null) return false
+            downloadsFolder.forEach { id ->
+                val imageFolder = File("${configHashmap["downloadFolder"]}/$id").list()
+                val imageConfigFile = File("${configHashmap["downloadFolder"]}/$id/image.conf")
+                val fis = FileInputStream(imageConfigFile)
+                val wallpaper = getWallpaperFromConfig(fis.readAllBytes().toString(Charsets.UTF_8))
 
-            for (id in downloads.getImageIDs()) {
-                if(!downloadsFolder.map {it.name.split(".")[0]}.contains(id) || !thumbnailsFolder.map {it.name.split(".")[0]}.contains(id)) {
-                    downloads.setImageMissing(id)
-                    println("----> File is missing: $id")
-                }
+                if(imageFolder == null) downloads.addMissingImage(wallpaper)
+                else if(imageFolder!!.isEmpty()) downloads.addMissingImage(wallpaper)
+                else if(!imageFolder.contains("image.jpg") || !imageFolder.contains("thumbnail.png")) downloads.addMissingImage(wallpaper)
+                else downloads.add(wallpaper)
             }
 
             if (downloads.isAFileMissing()) {
+                println(downloads.getMissingImages()[0])
+                logg.severe("An imagefile is missing")
                 // TODO Handle Missing FIle
                 return false
             }
@@ -223,24 +234,21 @@ class Controller {
     }
 
     fun loadAllSavedPictures() {
-        val downloadsFolder = File(configHashmap["downloadFolder"].toString()).listFiles()
-        val thumbnailsFolder = File(configHashmap["thumbnailFolder"].toString()).listFiles()
+        val downloadsFolder = File(configHashmap["downloadFolder"].toString()).list()
         val thumbnailHashMap: HashMap<String, File> = HashMap()
 
-        if(downloadsFolder == null || thumbnailsFolder == null) throw Exception("Couldn't read download or thumbnail folder")
+        if(downloadsFolder == null) throw Exception("Couldn't read download or thumbnail folder")
 
-        thumbnailsFolder.forEach {
-            val id = it.name.split(".")[0]
-            thumbnailHashMap[id] = it
-        }
+        downloadsFolder.forEach { id ->
+            val thumbnail = File("${configHashmap["downloadFolder"]}/$id/thumbnail.png")
+            thumbnailHashMap[id] = thumbnail
 
-        for (file in downloadsFolder) {
-            println("now loading ${file.name}")
+            val image = File("${configHashmap["downloadFolder"]}/$id/image.jpg")
 
-            val id = file.name.split(".")[0]
+            println("now loading ${image.name}")
+
             val wallpaper = Wallpaper(id, "", "")
-            wallpaper.image = ImageIO.read(file)
-            if (thumbnailHashMap[id] == null) throw (Exception("hashmap is null $id"))
+            wallpaper.image = ImageIO.read(image)
             wallpaper.thumbnail = ImageIO.read(thumbnailHashMap[id])
             wallpaper.thumbnailDimension = Dimension(wallpaper.thumbnail.width, wallpaper.thumbnail.height)
             addSavedWallpaperToLibrary(wallpaper)

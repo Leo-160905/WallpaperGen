@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "wallgen-visibility",
+        "Name": "wallGen Visibility",
+        "Description": "Meldet dem wallGen-Daemon, wenn ein Fenster den Desktop verdeckt",
+        "Authors": [{ "Name": "wallGen" }],
+        "License": "GPL-3.0",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}
