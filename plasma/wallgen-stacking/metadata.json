@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "wallgen-stacking",
+        "Name": "wallGen Stacking",
+        "Description": "Haelt den wallGen-Hintergrund unter dem Plasma-Desktop",
+        "Authors": [{ "Name": "wallGen" }],
+        "License": "GPL-3.0",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

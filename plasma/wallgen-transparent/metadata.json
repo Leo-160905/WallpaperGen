@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Id": "org.wallgen.transparent",
+        "Name": "wallGen (transparent)",
+        "Description": "Durchsichtiger Hintergrund, damit der wallGen-Daemon darunter sichtbar ist",
+        "Authors": [{ "Name": "wallGen" }],
+        "License": "GPL-3.0",
+        "Version": "0.1"
+    }
+}
