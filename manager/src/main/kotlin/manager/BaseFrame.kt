@@ -48,8 +48,7 @@ abstract class BaseFrame(title: String) : JFrame(title) {
     }
 }
 
-class PreviewGUI(wallpaper: Wallpaper, val controller: Controller) : JFrame() {
-
+abstract class ImageGuiBase(wallpaper: Wallpaper, val controller: Controller): JFrame() {
     val contentPanel = JPanel()
     val controllerPanel = JPanel()
     val screenDim = Toolkit.getDefaultToolkit().screenSize
@@ -59,18 +58,39 @@ class PreviewGUI(wallpaper: Wallpaper, val controller: Controller) : JFrame() {
         isUndecorated = true
         defaultCloseOperation = EXIT_ON_CLOSE
 
-        initContentPanel(wallpaper)
-        initControllerPanel(wallpaper)
         val cp = contentPane
         cp.add(controllerPanel, BorderLayout.NORTH)
         cp.add(contentPanel, BorderLayout.CENTER)
+
+        initContentPanel(wallpaper)
+
+        controller.searchGUI.setCursorToPointer()
+    }
+
+    fun initContentPanel(wallpaper: Wallpaper) {
+        contentPanel.apply {
+            val panelHeight = frameHeight * 9 / 10
+            val image = scaleWallpaper(wallpaper, panelHeight)
+            preferredSize = Dimension(image.getWidth(null), panelHeight)
+            add(JLabel(ImageIcon(image)), BorderLayout.CENTER)
+        }
+    }
+
+    fun scaleWallpaper (wallpaper: Wallpaper, height: Int): Image {
+        val width = wallpaper.size.width / (wallpaper.size.height / height.toFloat())
+        return wallpaper.image.getScaledInstance(width.roundToInt(), height, Image.SCALE_SMOOTH)
+    }
+
+}
+
+class PreviewGUI(wallpaper: Wallpaper, controller: Controller) : ImageGuiBase(wallpaper, controller) {
+    init {
+        initControllerPanel(wallpaper)
 
         pack()
         setLocationRelativeTo(null)
         Toolkit.getDefaultToolkit().sync()
         isVisible = true
-
-        controller.searchGUI.setCursorToPointer()
     }
 
     fun initControllerPanel(wallpaper: Wallpaper) {
@@ -111,19 +131,5 @@ class PreviewGUI(wallpaper: Wallpaper, val controller: Controller) : JFrame() {
                 Rectangle(parentPanel.preferredSize.width / 2 + 20, frameHeight * 1 / 25, width, frameHeight * 2 / 50)
             addActionListener { this@PreviewGUI.dispose() }
         }
-    }
-
-    fun initContentPanel(wallpaper: Wallpaper) {
-        contentPanel.apply {
-            val panelHeight = frameHeight * 9 / 10
-            val image = scaleWallpaper(wallpaper, panelHeight)
-            preferredSize = Dimension(image.getWidth(null), panelHeight)
-            add(JLabel(ImageIcon(image)), BorderLayout.CENTER)
-        }
-    }
-
-    fun scaleWallpaper (wallpaper: Wallpaper, height: Int): Image {
-        val width = wallpaper.size.width / (wallpaper.size.height / height.toFloat())
-        return wallpaper.image.getScaledInstance(width.roundToInt(), height, Image.SCALE_SMOOTH)
     }
 }

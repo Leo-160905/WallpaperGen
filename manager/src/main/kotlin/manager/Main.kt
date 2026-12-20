@@ -58,7 +58,7 @@ fun main() {
     }
 
     daemon = DaemonAPI()
-    if(!daemon.ping()) daemon.startDaemon()
+    daemon.ping()
     logg.info("Socket connection established")
 
     Controller()

@@ -29,7 +29,7 @@ class DaemonAPI {
         listConnectedDisplays().forEach { displays.add(it) }
     }
 
-    fun startDaemon() {
+    fun startDaemon(): Int {
         logg.info("Starting Daemon")
 
         val process = ProcessBuilder("./wallgen-installer.run")
@@ -38,7 +38,7 @@ class DaemonAPI {
             .redirectError(ProcessBuilder.Redirect.INHERIT)
             .start()
         val exitCode = process.waitFor()
-        println("Exit code: $exitCode")
+        return exitCode
     }
 
     fun ping(): Boolean {
@@ -47,9 +47,7 @@ class DaemonAPI {
         return if (result.has("result")) result.getString("result") == "pong" else false
     }
 
-    fun quit() {
-        send(getBaseJSON(CommandTypes.QUIT))
-    }
+    fun quit() = send(getBaseJSON(CommandTypes.QUIT)).get("result")
 
     fun listConnectedDisplays(): ArrayList<Display> {
         val response = send(getBaseJSON(CommandTypes.GET_DISPLAYS))

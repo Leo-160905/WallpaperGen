@@ -251,6 +251,7 @@ class Controller {
             wallpaper.image = ImageIO.read(image)
             wallpaper.thumbnail = ImageIO.read(thumbnailHashMap[id])
             wallpaper.thumbnailDimension = Dimension(wallpaper.thumbnail.width, wallpaper.thumbnail.height)
+            wallpaper.size = Dimension(wallpaper.image.width, wallpaper.image.height)
             addSavedWallpaperToLibrary(wallpaper)
         }
     }
@@ -258,8 +259,8 @@ class Controller {
 
     fun addSavedWallpaperToLibrary(wallpaper: Wallpaper) {
         val resizedThumbnail = wallHaven.scaleImageIcon(ImageIcon(wallpaper.thumbnail), thumbnailWidth, wallpaper)
-        libraryGUI.createPictureButton(resizedThumbnail, wallpaper.id)
-
         savedWallpapers.add(wallpaper)
+
+        libraryGUI.createPictureButton(resizedThumbnail, wallpaper)
     }
 }

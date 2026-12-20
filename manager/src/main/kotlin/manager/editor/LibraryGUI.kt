@@ -4,6 +4,7 @@ import de.leo160905.manager.BaseFrame
 import de.leo160905.manager.Controller
 import de.leo160905.manager.configHashmap
 import de.leo160905.manager.daemon
+import de.leo160905.manager.search.Wallpaper
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Cursor
@@ -15,6 +16,7 @@ import java.awt.Toolkit
 import javax.swing.ImageIcon
 import javax.swing.JButton
 import javax.swing.JFileChooser
+import javax.swing.JOptionPane
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.SwingUtilities
@@ -71,6 +73,8 @@ class LibraryGUI(val controller: Controller, isVisibleAtStart: Boolean) : BaseFr
 
             add(getSearchTabButton(Dimension(pWidth * 1/15, pHeight), this))
             add(getFileChooseButton(Dimension(pWidth * 1/15, pHeight), this))
+            add(getStartDaemonButton(Dimension(pWidth * 1/10, pHeight), this))
+            add(getStopDaemonButton(Dimension(pWidth * 1/10, pHeight), this))
         }
     }
 
@@ -95,6 +99,21 @@ class LibraryGUI(val controller: Controller, isVisibleAtStart: Boolean) : BaseFr
         addActionListener { controller.openSeachFrame() }
     }
 
+    fun getStopDaemonButton(size: Dimension, parentPanel: JPanel) = getButtonBase("stop daemon").apply {
+        preferredSize = size
+        font = parentPanel.font
+        addActionListener { JOptionPane.showMessageDialog(this@LibraryGUI, daemon.quit()) }
+    }
+
+    fun getStartDaemonButton(size: Dimension, parentPanel: JPanel) = getButtonBase("start daemon").apply {
+        preferredSize = size
+        font = parentPanel.font
+        addActionListener {
+            val exitcode = daemon.startDaemon()
+            JOptionPane.showMessageDialog(this@LibraryGUI, if(exitcode == 0) "Daemon has started Sucessfully" else "Something went wrong, start in terminal for more information")
+        }
+    }
+
     fun getPictureScrollPane(): JScrollPane {
         return JScrollPane(picturesGridPanel.apply {
             background = Color.ORANGE
@@ -106,11 +125,11 @@ class LibraryGUI(val controller: Controller, isVisibleAtStart: Boolean) : BaseFr
         }
     }
 
-    fun createPictureButton(icon: ImageIcon, id: String) {
+    fun createPictureButton(icon: ImageIcon, wallpaper: Wallpaper) {
         SwingUtilities.invokeLater {
             val picBTN = JButton(icon)
             picBTN.preferredSize = Dimension(icon.image.getWidth(null), icon.image.getHeight(null))
-            picBTN.addActionListener { daemon.setWallpaper("${configHashmap["downloadFolder"]}/$id/image.jpg") }
+            picBTN.addActionListener { WallpaperEditGUI(wallpaper, controller) }
 
             picturesGridPanel.add(picBTN)
             revalidatePics()
