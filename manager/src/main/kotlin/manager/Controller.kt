@@ -120,7 +120,7 @@ class Controller {
     }
 
     fun saveDownloads() {
-        val fos = FileOutputStream(File(pixoraDownloadlistFile))
+        val fos = FileOutputStream(File(configHashmap.getValue("downloadList")))
         fos.write(downloads.toString().toByteArray())
         fos.close()
     }

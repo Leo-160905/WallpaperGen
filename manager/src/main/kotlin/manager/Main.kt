@@ -1,34 +1,32 @@
 package de.leo160905.manager
 
+import de.leo160905.manager.socket.Sock
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.util.logging.Logger
 
-
-val homeDir: String = System.getProperty("user.home")
-val pixoraBaseDir: String = "$homeDir/.pixora"
-val pixoraConfigFile: String = "$pixoraBaseDir/resource/settings.conf"
-val pixoraDownloadlistFile: String = "$pixoraBaseDir/resource/downloads"
 
 val configHashmap = HashMap<String, String>()
 val downloads = Downloads()
+lateinit var sock: Sock
+val logg = Logger.getLogger("manager")
 
 fun main() {
 
+    val homeDir = System.getProperty("user.home")
+    val pixoraBaseDir = "$homeDir/.pixora"
+    val pixoraConfigDir = "$pixoraBaseDir/config.d"
+    val pixoraConfigFile = "$pixoraConfigDir/settings.conf"
+    val pixoraDownloadlistFile = "$pixoraConfigDir/downloads"
 
+    if (!File(pixoraConfigDir).exists()) {
+        println("making confid dir")
+        File(pixoraConfigDir).mkdirs()
+    }
 
-    if (!File("$pixoraBaseDir/resource/").exists()) {
-        println("making resource dir")
-        File("$pixoraBaseDir/resource/").mkdirs()
-    }
-    if (!File("$pixoraBaseDir/downloads").exists()) {
-        println("making download dir")
-        File("$pixoraBaseDir/downloads").mkdirs()
-    }
-    if (!File("$pixoraBaseDir/thumbnails").exists()) {
-        println("making thumbnail dir")
-        File("$pixoraBaseDir/thumbnails").mkdirs()
-    }
+    configHashmap["configFolder"] = pixoraConfigDir
+    configHashmap["downloadList"] = pixoraDownloadlistFile
 
     var file = File(pixoraConfigFile)
 
@@ -60,6 +58,16 @@ fun main() {
         println(configHashmap.toString())
     }
 
+
+    if (!File(configHashmap.getValue("downloadFolder")).exists()) {
+        println("making download dir")
+        File(configHashmap.getValue("downloadFolder")).mkdirs()
+    }
+    if (!File(configHashmap.getValue("thumbnailFolder")).exists()) {
+        println("making thumbnail dir")
+        File(configHashmap.getValue("thumbnailFolder")).mkdirs()
+    }
+
     file = File(pixoraDownloadlistFile)
 
     if (!file.exists()) {
@@ -70,6 +78,11 @@ fun main() {
         val content = fis.readBytes().toString(Charsets.UTF_8)
         downloads.loadStringToImages(content)
     }
+
+    sock = Sock()
+    if(!sock.ping()) throw Exception("Socket not available, please restart Pixora socket")
+    logg.info("Socket connection established")
+    
 
     Controller()
 }
