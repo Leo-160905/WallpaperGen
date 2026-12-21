@@ -63,8 +63,7 @@ class DaemonAPI {
                     Display(
                         jsonObject.getString("name"),
                         Dimension(jsonObject.getInt("width"), jsonObject.getInt("height")),
-                        jsonObject.getInt("scale"),
-                        jsonObject.getString("hwdec")
+                        jsonObject.getInt("scale")
                     )
                 )
             }
@@ -107,6 +106,16 @@ class DaemonAPI {
 
         val result = send(jsonO)
         logg.info(if (result.getBoolean("ok")) "ok" else result.getString("error"))
+    }
+
+    fun clearWallpaperOnDisplay(display: Display?): Boolean {
+        if(display == null) {
+            return send(getBaseJSON(CommandTypes.CLEAR_WALLPAPER)).getBoolean("ok")
+        }
+        else {
+            return send(getBaseJSON(CommandTypes.CLEAR_WALLPAPER).put("output", display.name)).getBoolean("ok")
+        }
+
     }
 
     fun getBaseJSON(command: CommandTypes) = JSONObject().apply {

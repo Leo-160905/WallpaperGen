@@ -48,7 +48,10 @@ abstract class BaseFrame(title: String) : JFrame(title) {
     }
 }
 
-abstract class ImageGuiBase(wallpaper: Wallpaper, val controller: Controller): JFrame() {
+
+
+class PreviewGUI(wallpaper: Wallpaper, val controller: Controller) : JFrame() {
+
     val contentPanel = JPanel()
     val controllerPanel = JPanel()
     val screenDim = Toolkit.getDefaultToolkit().screenSize
@@ -58,11 +61,19 @@ abstract class ImageGuiBase(wallpaper: Wallpaper, val controller: Controller): J
         isUndecorated = true
         defaultCloseOperation = EXIT_ON_CLOSE
 
+        initContentPanel(wallpaper)
+        initControllerPanel(wallpaper)
+
         val cp = contentPane
         cp.add(controllerPanel, BorderLayout.NORTH)
         cp.add(contentPanel, BorderLayout.CENTER)
 
-        initContentPanel(wallpaper)
+
+        pack()
+        setLocationRelativeTo(null)
+        Toolkit.getDefaultToolkit().sync()
+        isVisible = true
+
 
         controller.searchGUI.setCursorToPointer()
     }
@@ -81,17 +92,6 @@ abstract class ImageGuiBase(wallpaper: Wallpaper, val controller: Controller): J
         return wallpaper.image.getScaledInstance(width.roundToInt(), height, Image.SCALE_SMOOTH)
     }
 
-}
-
-class PreviewGUI(wallpaper: Wallpaper, controller: Controller) : ImageGuiBase(wallpaper, controller) {
-    init {
-        initControllerPanel(wallpaper)
-
-        pack()
-        setLocationRelativeTo(null)
-        Toolkit.getDefaultToolkit().sync()
-        isVisible = true
-    }
 
     fun initControllerPanel(wallpaper: Wallpaper) {
         controllerPanel.apply {
