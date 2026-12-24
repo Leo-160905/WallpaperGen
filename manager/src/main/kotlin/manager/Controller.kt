@@ -1,6 +1,7 @@
 package de.leo160905.manager
 
 import de.leo160905.manager.editor.LibraryGUI
+import de.leo160905.manager.editor.WallpaperEditGUI
 import de.leo160905.manager.search.SearchGUI
 import de.leo160905.manager.search.ThumbnailLoadingThread
 import de.leo160905.manager.search.WallHaven
@@ -18,9 +19,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
 import javax.imageio.ImageIO
 import javax.swing.ImageIcon
+import javax.swing.JOptionPane
 import javax.swing.SwingUtilities
 import javax.swing.UIManager
-import kotlin.system.exitProcess
 
 class Controller {
     val wallHaven = WallHaven(configHashmap["apiKey"].toString())
@@ -33,7 +34,7 @@ class Controller {
     var thumbnailWidth = 0
 
 
-    var savedWallpapers: ArrayList<Wallpaper> = ArrayList()
+    //var savedWallpapers: ArrayList<Wallpaper> = ArrayList()
 
     init {
         if (configHashmap["startupMode"] == StartupMode.LIBRARY.name) {
@@ -113,12 +114,35 @@ class Controller {
         }
     }
 
+    fun deleteWallpaper(wallpaper: Wallpaper) {
+        println("now deleting ${wallpaper.id}")
+        libraryGUI.picturesGridPanel.components.forEach {
+            if (it.name == wallpaper.id) {
+                libraryGUI.picturesGridPanel.remove(it)
+                libraryGUI.revalidatePics()
+                return@forEach
+            }
+        }
+        downloads.deleteImage(wallpaper)
+        val file = File("${configHashmap["downloadFolder"]}/${wallpaper.id}")
+        file.deleteRecursively()
+    }
+
     fun saveWallpaper(wallpaper: Wallpaper) {
+        if(downloads.contains(wallpaper.id)) {
+            JOptionPane.showMessageDialog(null, "This image is Already in your Library", "", JOptionPane.ERROR_MESSAGE)
+            return
+        }
+
         saveImage(wallpaper.imageBytes, wallpaper.id)
         wallpaper.thumbnail = saveThumbnailAndReturnBufferedImage(wallpaper)
-        downloads.add(wallpaper)
         saveDownloads(wallpaper)
         addSavedWallpaperToLibrary(wallpaper)
+
+        val options = arrayOf("Yes", "No")
+        val answer = JOptionPane.showOptionDialog(null, "Image downloaded. Would you like to edit?", "Downloaded ${wallpaper.id}",
+            JOptionPane.YES_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0])
+        if(answer == 0) WallpaperEditGUI(wallpaper, this)
     }
 
     fun saveDownloads(wallpaper: Wallpaper) {
@@ -133,7 +157,7 @@ class Controller {
         val wallpaperFolder = File("${configHashmap["downloadFolder"]}/$id")
         wallpaperFolder.mkdir()
 
-        val wallpaper = File("${ wallpaperFolder.path }/image.jpg")
+        val wallpaper = File("${wallpaperFolder.path}/image.jpg")
         val fos = FileOutputStream(wallpaper)
         fos.write(bytes)
         fos.close()
@@ -196,9 +220,9 @@ class Controller {
             val scrollbarWidth = UIManager.getInt("ScrollBar.width").let { if (it > 0) it else 16 }
             thumbnailWidth = (libraryGUI.contentPanel.width - scrollbarWidth - 10) / 3
 
-            if(isEveryFileExistent()) loadAllSavedPictures()
+            if (isEveryFileExistent()) loadAllSavedPictures()
 
-            SwingUtilities.invokeLater { libraryGUI.setCursorToPointer()}
+            SwingUtilities.invokeLater { libraryGUI.setCursorToPointer() }
         }
 
         thread.start()
@@ -206,7 +230,7 @@ class Controller {
 
     fun isEveryFileExistent(): Boolean {
 
-        if(downloads.size() > 0) {
+        if (downloads.size() > 0) {
             val downloadsFolder = File(configHashmap["downloadFolder"].toString()).list() ?: return false
 
             downloadsFolder.forEach { id ->
@@ -215,9 +239,11 @@ class Controller {
                 val fis = FileInputStream(imageConfigFile)
                 val wallpaper = getWallpaperFromConfig(fis.readAllBytes().toString(Charsets.UTF_8))
 
-                if(imageFolder == null) downloads.addMissingImage(wallpaper)
-                else if(imageFolder!!.isEmpty()) downloads.addMissingImage(wallpaper)
-                else if(!imageFolder.contains("image.jpg") || !imageFolder.contains("thumbnail.png")) downloads.addMissingImage(wallpaper)
+                if (imageFolder == null) downloads.addMissingImage(wallpaper)
+                else if (imageFolder!!.isEmpty()) downloads.addMissingImage(wallpaper)
+                else if (!imageFolder.contains("image.jpg") || !imageFolder.contains("thumbnail.png")) downloads.addMissingImage(
+                    wallpaper
+                )
                 else downloads.add(wallpaper)
             }
 
@@ -237,7 +263,7 @@ class Controller {
         val downloadsFolder = File(configHashmap["downloadFolder"].toString()).list()
         val thumbnailHashMap: HashMap<String, File> = HashMap()
 
-        if(downloadsFolder == null) throw Exception("Couldn't read download or thumbnail folder")
+        if (downloadsFolder == null) throw Exception("Couldn't read download or thumbnail folder")
 
         downloadsFolder.forEach { id ->
             val thumbnail = File("${configHashmap["downloadFolder"]}/$id/thumbnail.png")
@@ -259,7 +285,7 @@ class Controller {
 
     fun addSavedWallpaperToLibrary(wallpaper: Wallpaper) {
         val resizedThumbnail = wallHaven.scaleImageIcon(ImageIcon(wallpaper.thumbnail), thumbnailWidth, wallpaper)
-        savedWallpapers.add(wallpaper)
+        downloads.add(wallpaper)
 
         libraryGUI.createPictureButton(resizedThumbnail, wallpaper)
     }

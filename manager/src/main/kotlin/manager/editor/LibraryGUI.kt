@@ -128,6 +128,7 @@ class LibraryGUI(val controller: Controller, isVisibleAtStart: Boolean) : BaseFr
     fun createPictureButton(icon: ImageIcon, wallpaper: Wallpaper) {
         SwingUtilities.invokeLater {
             val picBTN = JButton(icon)
+            picBTN.name = wallpaper.id
             picBTN.preferredSize = Dimension(icon.image.getWidth(null), icon.image.getHeight(null))
             picBTN.addActionListener { WallpaperEditGUI(wallpaper, controller) }
 
@@ -139,6 +140,7 @@ class LibraryGUI(val controller: Controller, isVisibleAtStart: Boolean) : BaseFr
     fun revalidatePics() {
         picturesGridPanel.revalidate()
         picturesGridPanel.repaint()
+        Toolkit.getDefaultToolkit().sync()
     }
 
     fun setCursorToLoading() {

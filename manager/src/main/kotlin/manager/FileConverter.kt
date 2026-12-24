@@ -70,4 +70,8 @@ class Downloads {
 
     fun isAFileMissing() = missingImages.isNotEmpty()
     fun getMissingImages() = missingImages
+
+    fun contains(id: String) = images.any { it.id == id }
+
+    fun getWallpaper(id: String) = images[images.indexOfFirst { it.id == id }]
 }

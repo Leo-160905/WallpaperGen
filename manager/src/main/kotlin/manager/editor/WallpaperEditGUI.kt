@@ -1,25 +1,30 @@
 package de.leo160905.manager.editor
 
 import de.leo160905.manager.BaseFrame
+import de.leo160905.manager.Controller
 import de.leo160905.manager.configHashmap
 import de.leo160905.manager.daemon
-import de.leo160905.manager.logg
 import de.leo160905.manager.search.Wallpaper
+import de.leo160905.manager.search.wallHavenQuery
 import de.leo160905.manager.socket.Modes
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.Font
+import java.awt.Graphics
+import java.awt.Graphics2D
 import java.awt.Image
 import java.awt.Toolkit
+import java.awt.image.BufferedImage
 import javax.swing.ImageIcon
 import javax.swing.JButton
 import javax.swing.JComboBox
 import javax.swing.JLabel
+import javax.swing.JOptionPane
 import javax.swing.JPanel
 
-class WallpaperEditGUI(wallpaper: Wallpaper) : BaseFrame("Editing ${wallpaper.id}") {
+class WallpaperEditGUI(wallpaper: Wallpaper, val controller: Controller) : BaseFrame("Editing ${wallpaper.id}") {
 
     lateinit var displayChooser: JComboBox<String>
     lateinit var modeChooser: JComboBox<Modes>
@@ -34,8 +39,6 @@ class WallpaperEditGUI(wallpaper: Wallpaper) : BaseFrame("Editing ${wallpaper.id
         defaultCloseOperation = DISPOSE_ON_CLOSE
         isResizable = false
         font = Font("Arial", Font.BOLD, 20)
-
-        logg.info("$frameWidth : ${screenDim.width}")
 
         val cp = contentPane
 
@@ -52,12 +55,33 @@ class WallpaperEditGUI(wallpaper: Wallpaper) : BaseFrame("Editing ${wallpaper.id
         isVisible = true
     }
 
-    fun getImagePanel(wallpaper: Wallpaper) = JPanel().apply {
-        preferredSize = Dimension(frameWidth, screenDim.height * 3 / 5)
-        background = Color.ORANGE
-        layout = BorderLayout()
+    fun getImagePanel(wallpaper: Wallpaper) = object : JPanel() {
 
-        add(JLabel(ImageIcon(scaleWallpaper(wallpaper, preferredSize))), BorderLayout.CENTER)
+        var scaledImage: Image
+
+        init {
+            preferredSize = Dimension(frameWidth, screenDim.height * 3 / 5)
+            layout = BorderLayout()
+            background = Color.ORANGE
+            scaledImage = scaleWallpaper(wallpaper, preferredSize)
+
+            repaint()
+            revalidate()
+            Toolkit.getDefaultToolkit().sync()
+        }
+
+        override fun paintComponent(g: Graphics?) {
+            super.paintComponent(g)
+            val g2d = g as Graphics2D
+
+            g2d.color = Color.ORANGE
+
+            val x = (preferredSize.width - scaledImage.getWidth(null)) / 2
+            val y = (preferredSize.height - scaledImage.getHeight(null)) / 2
+
+            g2d.drawImage(scaledImage, x, y, null)
+        }
+
     }
 
     fun scaleWallpaper(wallpaper: Wallpaper, dim: Dimension): Image {
@@ -71,7 +95,7 @@ class WallpaperEditGUI(wallpaper: Wallpaper) : BaseFrame("Editing ${wallpaper.id
         nW = iW / scale
         nH = iH / scale
 
-        if(nH > dim.height) {
+        if (nH > dim.height) {
             scale = nH / dim.height.toFloat()
             nW /= scale
             nH /= scale
@@ -104,14 +128,17 @@ class WallpaperEditGUI(wallpaper: Wallpaper) : BaseFrame("Editing ${wallpaper.id
         modeChooser = getDrawModeSelect(Dimension(pWidth * 1 / 15, componentHeight), this)
         add(modeChooser)
 
-        add(setWallpaperButton(Dimension(pWidth * 1 / 10, componentHeight), this, wallpaper))
+        add(getSetWallpaperButton(Dimension(pWidth * 1 / 10, componentHeight), this, wallpaper))
     }
 
     fun getLowerControllPanel(pWidth: Int, pHeight: Int, wallpaper: Wallpaper) = JPanel().apply {
         preferredSize = Dimension(pWidth, pHeight)
-        layout = FlowLayout(FlowLayout.LEFT, pWidth * 1 / 50, pHeight / 2)
+        layout = FlowLayout(FlowLayout.LEFT, pWidth * 1 / 50, pHeight / 4)
         background = Color.decode("000050")
         font = Font("Arial", Font.BOLD, 12)
+        val componentHeight = pHeight / 2
+
+        add(getDeleteButton(Dimension(pWidth * 1 / 10, componentHeight), this, wallpaper))
     }
 
     fun getDisplaySelect(size: Dimension, parentPanel: JPanel): JComboBox<String> {
@@ -140,7 +167,24 @@ class WallpaperEditGUI(wallpaper: Wallpaper) : BaseFrame("Editing ${wallpaper.id
         }
     }
 
-    fun setWallpaperButton(size: Dimension, parentPanel: JPanel, wallpaper: Wallpaper): JButton {
+    fun getDeleteButton(size: Dimension, parentPanel: JPanel, wallpaper: Wallpaper) = getButtonBase().apply {
+        text = "delete wallpaper"
+        background = Color.RED
+        preferredSize = size
+        font = parentPanel.font
+
+        addActionListener {
+            if (JOptionPane.showOptionDialog(
+                    null, "Are you sure you want to delete the wallpaper permanently?", "Delete ${wallpaper.id}",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, arrayOf("Yes", "Cancel"), "Yes"
+                ) == 0
+            ) controller.deleteWallpaper(wallpaper)
+            this@WallpaperEditGUI.dispose()
+        }
+    }
+
+
+    fun getSetWallpaperButton(size: Dimension, parentPanel: JPanel, wallpaper: Wallpaper): JButton {
         return getButtonBase().apply {
             text = "set wallpaper"
             background = Color.WHITE

@@ -5,6 +5,8 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.logging.Logger
+import javax.swing.Icon
+import javax.swing.ImageIcon
 import kotlin.system.exitProcess
 
 
@@ -12,6 +14,7 @@ val configHashmap = HashMap<String, String>()
 val downloads = Downloads()
 lateinit var daemon: DaemonAPI
 val logg = Logger.getLogger("manager")
+var appIcon: ImageIcon = ImageIcon()
 
 fun main() {
 
